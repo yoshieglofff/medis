@@ -330,6 +330,7 @@ setInterval(tick,1000);setInterval(()=>{renderDay();renderStats()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 }
 </script>
 </body>
