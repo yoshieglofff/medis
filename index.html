@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medis">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Medi-Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig und eindeutig, wie eine gute Tablettenbox – ein Blick, ein Tipp
+   IDEA: drei grosse Fächer; volles Fach = du darfst, leeres Fach füllt sich mit der Zeit
+   PICTURE: die drei Tipp-Kacheln selbst, darunter Diagramme in eigenen Tabs
+   COLOUR and TYPE: weiss / Nachtblau; Petrol, Koralle, Pflaume; Outfit für Zahlen, Inter für Text
+   LAYOUT: iPhone-first, eine Spalte max. 480px, Tab-Leiste unten mit Safe-Area */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d131e);--card:light-dark(#f2f4f8,#18212f);--ink:light-dark(#111722,#eef1f6);
+--mute:light-dark(#5b6576,#9aa5b8);--line:light-dark(#e1e5ec,#2a3548);--on:light-dark(#ffffff,#0d131e);
+--d:light-dark(#0f7c8c,#3cc3d4);--o:light-dark(#d4553a,#ff8a6e);--a:light-dark(#7a3d78,#d790d4);--m:light-dark(#9a7d0a,#e8c466)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+.app{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+h1,h2,.num{font-family:Outfit,Inter,sans-serif}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:20px;margin:24px 0 10px;font-weight:600}
+.head{display:flex;justify-content:space-between;align-items:end;margin-bottom:16px;gap:8px}
+.head p{margin:2px 0 0;color:var(--mute);font-size:15px}
+#sync{font-size:13px;color:var(--mute);text-align:right}
+.view{display:none}.view.on{display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:18px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--d);outline-offset:2px}
+#banner{display:none;background:light-dark(#fff1e8,#33231a);color:var(--ink);border-radius:16px;padding:12px 14px;font-size:14px;margin-bottom:14px}#banner.on{display:block}
+/* Kacheln */
+.tile{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px;margin-bottom:12px;
+ background:var(--card);border-radius:24px;min-height:118px;overflow:hidden;transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tile .fill{position:absolute;inset:0;background:var(--c);opacity:.14;transform-origin:left;transition:transform 1s linear}
+.tile>*:not(.fill){position:relative}
+.pill{width:58px;height:58px;border-radius:50%;background:var(--c);display:grid;place-items:center;flex:none}
+.pill svg{width:30px;height:30px}
+.tx{flex:1}
+.tx b{display:block;font:600 22px/1.1 Outfit,sans-serif}
+.tx .st{display:block;font-size:15px;color:var(--mute);margin-top:4px}
+.tx .big{display:block;font:600 26px/1.1 Outfit,sans-serif;color:var(--c);margin-top:6px;white-space:nowrap}
+.cnt{text-align:center;flex:none}
+.cnt .num{font-size:24px;font-weight:600;line-height:1}
+.cnt small{display:block;font-size:12px;color:var(--mute)}
+.tile.ready{background:var(--c);color:var(--on)}
+.tile.ready .fill{display:none}.tile.ready .pill{background:var(--on)}.tile.ready .pill svg rect:first-child{fill:var(--c)}.tile.ready .pill svg rect+rect{fill:var(--on)}
+.tile.ready .st,.tile.ready .cnt small{color:var(--on);opacity:.85}.tile.ready .big{color:var(--on)}
+.hint{font-size:14px;color:var(--mute);text-align:center;margin:4px 0 0}
+/* Heute */
+.daynav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.daynav h2{margin:0;flex:1;text-align:center}
+.daynav button{width:48px;background:var(--card);font-size:22px}
+.donuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.dn{background:var(--card);border-radius:18px;padding:12px 6px;text-align:center}
+.dn svg{width:72px;height:72px;transform:rotate(-90deg)}
+.dn .num{font-size:22px;font-weight:600;margin-top:-50px;height:46px}
+.dn span{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.strip{position:relative;height:104px;background:var(--card);border-radius:18px}
+.lane{position:absolute;left:14px;right:14px;height:2px;background:var(--line)}
+.dot{position:absolute;width:18px;height:18px;border-radius:50%;margin:-8px 0 0 -9px;background:var(--c);box-shadow:0 0 0 3px var(--card)}
+.now{position:absolute;top:10px;bottom:10px;width:2px;background:var(--ink);opacity:.3}
+.hours{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:4px 8px 0}
+ul{list-style:none;margin:0;padding:0}
+li.e{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+li.e .t{font:600 19px Outfit,sans-serif;width:58px}
+li.e .n{flex:1;display:flex;align-items:center;gap:8px}
+li.e i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+li.e button{color:var(--mute);font-size:14px;padding:0 12px}
+.empty{color:var(--mute);padding:12px 0}
+.wide{width:100%;background:var(--card);font-weight:600;margin-top:14px;min-height:52px}
+/* Verlauf */
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border-radius:10px;min-height:38px;font-size:15px;color:var(--mute)}
+.seg button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0002}
+.chart{display:flex;align-items:flex-end;gap:3px;height:190px;margin-top:14px;border-bottom:1px solid var(--line)}
+.col{flex:1;height:100%;display:flex;flex-direction:column-reverse;gap:1px}
+.col div{background:var(--c);border-radius:3px}
+.col.today{background:linear-gradient(var(--card),var(--card));border-radius:4px}
+.xl{display:flex;gap:3px;font-size:11px;color:var(--mute);margin-top:4px}
+.xl span{flex:1;text-align:center;white-space:nowrap}
+.legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:14px;margin:12px 0 4px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:5px}
+.cmp{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.cmp .h{display:flex;justify-content:space-between;align-items:baseline}
+.cmp b{font:600 18px Outfit,sans-serif;color:var(--c)}
+.cmp .tr{font-size:14px;font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:8px}
+.bar span:first-child{width:96px;flex:none;white-space:nowrap}
+.bar .bg{flex:1;height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar .bg div{height:100%;background:var(--c);border-radius:7px}
+.bar .bg.old div{opacity:.4}
+.bar em{font-style:normal;width:74px;text-align:right;color:var(--ink);white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+/* Tab-Leiste */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;
+ padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+nav div{display:flex;width:100%;max-width:480px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:54px;border-radius:12px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--d);font-weight:600}
+/* Sheet + Toast */
+.shade{position:fixed;inset:0;background:#0007;z-index:8;display:none;align-items:flex-end;justify-content:center}
+.shade.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 18px)}
+.sheet h3{font:600 22px Outfit,sans-serif;margin:0 0 6px}
+.sheet p{margin:0 0 16px;color:var(--mute)}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:14px}
+.chips button{background:var(--card);font-weight:600;font-size:15px;border:2px solid transparent}
+.chips button.on{border-color:var(--c);color:var(--c)}
+textarea{font:14px Inter,sans-serif;width:100%;min-height:110px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:10px}
+input{font:17px Inter,sans-serif;width:100%;min-height:52px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:14px}
+.btns{display:grid;gap:8px}
+.pri{background:var(--c,var(--d));color:var(--on);font-weight:600;font-size:17px;min-height:54px}
+.sec{background:var(--card);font-weight:600;min-height:54px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);width:calc(100% - 32px);max-width:448px;
+ background:var(--ink);color:var(--bg);border-radius:16px;padding:6px 6px 6px 16px;display:none;align-items:center;justify-content:space-between;gap:8px;z-index:7;font-size:15px}
+#toast.on{display:flex}#toast button{color:var(--bg);font-weight:600;text-decoration:underline;padding:0 12px}
+@media(prefers-reduced-motion:reduce){.tile,.tile .fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head"><div><h1 id="title">Einnehmen</h1><p id="date"></p></div><div id="sync">Lädt …</div></div>
+
+  <div id="banner"></div>
+  <section class="view on" id="v-home">
+    <div id="tiles"></div>
+    <p class="hint">Kachel antippen, sobald du es genommen hast.</p>
+  </section>
+
+  <section class="view" id="v-day">
+    <div class="daynav"><button id="prev" aria-label="Vorheriger Tag">‹</button><h2 id="dayT">Heute</h2><button id="next" aria-label="Nächster Tag">›</button></div>
+    <div class="donuts" id="donuts"></div>
+    <h2>Wann genommen</h2>
+    <div class="strip" id="strip"></div>
+    <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>
+    <ul id="log" style="margin-top:10px"></ul>
+    <button class="wide" id="addPast">+ Vergessene Einnahme nachtragen</button>
+  </section>
+
+  <section class="view" id="v-stats">
+    <div class="seg" id="range"><button data-r="7" class="on">7 Tage</button><button data-r="14">14 Tage</button><button data-r="30">30 Tage</button></div>
+    <div class="chart" id="chart"></div>
+    <div class="xl" id="xl"></div>
+    <div class="legend" id="legend"></div>
+    <h2>Diese Woche vs. letzte Woche</h2>
+    <div id="cmp"></div>
+    <h2>Backup</h2>
+    <div class="btns"><button class="sec" id="bExp">Backup kopieren</button><button class="sec" id="bImp">Backup einfügen</button></div>
+    <textarea id="bTxt" placeholder="Backup-Text hier einfügen" style="display:none"></textarea>
+    <p class="note" style="margin-top:8px">Kopiere das Backup ab und zu in deine Notizen. So kannst du alles wiederherstellen, falls die App einmal gelöscht wird.</p>
+    <p class="note">Intervalle nach deinen Angaben (6 h / 6 h / 8 h / 24 h). Massgebend sind Arzt/Ärztin, Apotheke und Beipackzettel.</p>
+  </section>
+</div>
+
+<nav><div>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></svg>Einnehmen</button>
+  <button data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heute</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Verlauf</button>
+</div></nav>
+
+<div class="shade" id="shade"><div class="sheet" id="sheet"></div></div>
+<div id="toast"><span id="toastT"></span><button id="toastB">Rückgängig</button></div>
+
+<script>
+{
+const MEDS=[{id:'d',name:'Dafalgan',h:6,c:'var(--d)'},{id:'o',name:'Olfen',h:6,c:'var(--o)'},{id:'a',name:'Antibiotikum',h:8,c:'var(--a)'},{id:'m',name:'Magenschoner',h:24,c:'var(--m)'}];
+const M=Object.fromEntries(MEDS.map(m=>[m.id,m]));
+const LS='medi-tracker-v1',H=3600000,DAY=86400000;
+const $=id=>document.getElementById(id);
+let pend=new Set(),dels=new Set(),entries=[],col=null,dayOff=0,range=7,toastAct=null,toastTimer=null,pastMed='d';
+
+const valid=e=>e&&typeof e.id==='string'&&M[e.med]&&typeof e.t==='number'&&isFinite(e.t);
+try{const r=JSON.parse(localStorage.getItem(LS)||'[]');entries=Array.isArray(r)?r.filter(valid):[];pend=new Set(JSON.parse(localStorage.getItem(LS+'-p')||'[]'))}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(entries));localStorage.setItem(LS+'-p',JSON.stringify([...pend]))}catch(e){}};
+const push=()=>{};
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dayStart=off=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+off);return d.getTime()};
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const dstr=t=>{const d=new Date(t);return WD[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.'};
+const dur=ms=>{const m=Math.ceil(ms/60000),h=Math.floor(m/60);return h?h+' h '+pad(m%60)+' min':m+' min'};
+const lastOf=med=>entries.reduce((a,e)=>e.med===med&&e.t>a&&e.t<=Date.now()?e.t:a,0);
+const countIn=(med,s,e)=>entries.filter(x=>x.med===med&&x.t>=s&&x.t<e).length;
+const PILL='<svg viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><rect x="2" y="8" width="20" height="8" rx="4" fill="var(--on)"/><rect x="11.25" y="8" width="1.5" height="8" fill="var(--c)"/></g></svg>';
+
+/* ---------- Kacheln ---------- */
+$('tiles').innerHTML=MEDS.map(m=>`<button class="tile" id="t-${m.id}" data-med="${m.id}" style="--c:${m.c}">
+  <span class="fill" id="fl-${m.id}"></span><span class="pill">${PILL}</span>
+  <span class="tx"><b>${m.name}</b><span class="big" id="bg-${m.id}"></span><span class="st" id="st-${m.id}"></span></span>
+  <span class="cnt"><span class="num" id="cn-${m.id}">0</span><small>heute</small></span></button>`).join('');
+
+function tick(){
+  const now=Date.now();
+  $('date').textContent=dstr(now);
+  for(const m of MEDS){
+    const last=lastOf(m.id),iv=m.h*H,left=last?last+iv-now:0,ready=left<=0;
+    $('t-'+m.id).classList.toggle('ready',ready);
+    $('bg-'+m.id).textContent=ready?'Bereit ✓':'in '+dur(left);
+    $('st-'+m.id).textContent=ready?(last?'Zuletzt '+hm(last)+' · alle '+m.h+' h':'Noch nichts eingetragen'):'Wieder ab '+hm(last+iv)+' Uhr';
+    $('fl-'+m.id).style.transform='scaleX('+(ready?1:(1-left/iv)).toFixed(4)+')';
+    $('cn-'+m.id).textContent=countIn(m.id,dayStart(0),dayStart(1));
+  }
+  const oToday=countIn('o',dayStart(0),dayStart(1)),mToday=countIn('m',dayStart(0),dayStart(1));
+  $('banner').classList.toggle('on',oToday>0&&mToday===0);
+  if(oToday>0&&mToday===0)$('banner').textContent='Nicht vergessen: Magenschoner zum Olfen am Morgen einnehmen.';
+}
+
+/* ---------- Speichern ---------- */
+async function add(med,t){
+  const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),med,t};
+  entries.push(e);pend.add(e.id);saveLocal();render();
+  toast(M[med].name+' um '+hm(t)+' eingetragen',()=>remove(e.id,true));
+  push(e);
+}
+function remove(id,silent){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  entries=entries.filter(x=>x.id!==id);pend.delete(id);dels.add(id);saveLocal();render();
+  if(col)col.doc(id).delete().catch(()=>{});
+  if(silent)hideToast();
+  else toast(M[e.med].name+' '+hm(e.t)+' gelöscht',()=>{dels.delete(e.id);entries.push(e);pend.add(e.id);saveLocal();render();hideToast();push(e)});
+}
+function toast(t,act){$('toastT').textContent=t;toastAct=act;$('toastB').style.display=act?'':'none';$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,5000)}
+function hideToast(){$('toast').classList.remove('on');toastAct=null}
+$('toastB').onclick=()=>{if(toastAct)toastAct()};
+
+/* ---------- Sheets ---------- */
+const shade=$('shade'),sheet=$('sheet');
+const closeSheet=()=>shade.classList.remove('on');
+shade.addEventListener('click',e=>{if(e.target===shade)closeSheet()});
+function earlySheet(med){
+  const m=M[med],last=lastOf(med),left=last+m.h*H-Date.now();
+  sheet.style.setProperty('--c',m.c);
+  sheet.innerHTML=`<h3>Noch zu früh für ${m.name}</h3><p>Die ${m.h} Stunden sind erst in ${dur(left)} um (ab ${hm(last+m.h*H)}). Trotzdem eintragen?</p>
+   <div class="btns"><button class="pri" id="sYes">Ja, trotzdem eintragen</button><button class="sec" id="sNo">Abbrechen</button></div>`;
+  shade.classList.add('on');
+  $('sYes').onclick=()=>{closeSheet();add(med,Date.now())};$('sNo').onclick=closeSheet;
+}
+function pastSheet(){
+  const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());
+  const draw=()=>{sheet.style.setProperty('--c',M[pastMed].c);
+    sheet.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.m===pastMed))};
+  sheet.innerHTML=`<h3>Nachtragen</h3><p>Welches Medikament und wann?</p>
+   <div class="chips">${MEDS.map(m=>`<button data-m="${m.id}" style="--c:${m.c}">${m.name}</button>`).join('')}</div>
+   <input type="datetime-local" id="pTime" value="${n.toISOString().slice(0,16)}">
+   <div class="btns"><button class="pri" id="pSave">Speichern</button><button class="sec" id="pNo">Abbrechen</button></div>`;
+  draw();shade.classList.add('on');
+  sheet.querySelector('.chips').onclick=e=>{const b=e.target.closest('[data-m]');if(b){pastMed=b.dataset.m;draw()}};
+  $('pNo').onclick=closeSheet;
+  $('pSave').onclick=()=>{const t=new Date($('pTime').value).getTime();
+    if(isFinite(t)&&t<=Date.now()+60000){closeSheet();add(pastMed,t)}};
+}
+
+/* ---------- Bedienung ---------- */
+$('tiles').addEventListener('click',e=>{
+  const b=e.target.closest('[data-med]');if(!b)return;
+  const id=b.dataset.med,last=lastOf(id);
+  if(last&&last+M[id].h*H>Date.now())earlySheet(id);else add(id,Date.now());
+});
+$('addPast').onclick=pastSheet;
+$('log').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)remove(b.dataset.del)});
+$('prev').onclick=()=>{dayOff--;renderDay()};
+$('next').onclick=()=>{if(dayOff<0){dayOff++;renderDay()}};
+$('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;
+  $('range').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderStats()};
+const TITLES={home:'Einnehmen',day:'Übersicht',stats:'Verlauf'};
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+  $('title').textContent=TITLES[b.dataset.v];window.scrollTo(0,0)};
+
+/* ---------- Heute ---------- */
+function renderDay(){
+  const s=dayStart(dayOff),e=s+DAY;
+  $('dayT').textContent=dayOff===0?'Heute':dayOff===-1?'Gestern':dstr(s);
+  $('next').style.visibility=dayOff===0?'hidden':'visible';
+  const list=entries.filter(x=>x.t>=s&&x.t<e).sort((a,b)=>a.t-b.t);
+  const C=2*Math.PI*30;
+  $('donuts').innerHTML=MEDS.map(m=>{const n=list.filter(x=>x.med===m.id).length,mx=Math.floor(24/m.h),p=Math.min(n/mx,1);
+    return `<div class="dn" style="--c:${m.c}"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="var(--line)" stroke-width="8"/>
+     <circle cx="36" cy="36" r="30" fill="none" stroke="${m.c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-p)).toFixed(1)}"/></svg>
+     <div class="num">${n}<span style="display:inline;font-size:14px;color:var(--mute);margin:0">/${mx}</span></div><span>${m.name}</span></div>`}).join('');
+  const lanes=MEDS.map((m,i)=>`<div class="lane" style="top:${26+i*26}px"></div>`).join('');
+  const pos=t=>`calc(14px + (100% - 28px) * ${((t-s)/DAY).toFixed(4)})`;
+  const dots=list.map(x=>`<div class="dot" style="--c:${M[x.med].c};top:${26+MEDS.findIndex(m=>m.id===x.med)*26}px;left:${pos(x.t)}"></div>`).join('');
+  $('strip').innerHTML=lanes+(dayOff===0?`<div class="now" style="left:${pos(Date.now())}"></div>`:'')+dots;
+  $('log').innerHTML=list.length?list.map(x=>`<li class="e" style="--c:${M[x.med].c}"><span class="t">${hm(x.t)}</span>
+    <span class="n"><i></i>${M[x.med].name}</span><button data-del="${x.id}" aria-label="Löschen">Löschen</button></li>`).join('')
+    :'<li class="empty">Nichts eingetragen.</li>';
+}
+
+/* ---------- Verlauf ---------- */
+function renderStats(){
+  const days=[];for(let i=1-range;i<=0;i++)days.push(dayStart(i));
+  const per=days.map(s=>MEDS.map(m=>countIn(m.id,s,s+DAY)));
+  const max=Math.max(6,...per.map(r=>r.reduce((a,b)=>a+b,0)));
+  $('chart').innerHTML=per.map((r,i)=>`<div class="col${i===range-1?' today':''}">${
+    r.map((n,j)=>n?`<div style="--c:${MEDS[j].c};height:${(n/max*100).toFixed(1)}%"></div>`:'').join('')}</div>`).join('');
+  const every=range===7?1:range===14?2:5;
+  $('xl').innerHTML=days.map((s,i)=>{const d=new Date(s);
+    return `<span>${i===range-1?'heute':((range-1-i)%every?'':(range===7?WD[d.getDay()]:d.getDate()+'.'))}</span>`}).join('');
+  $('legend').innerHTML=MEDS.map(m=>`<span style="--c:${m.c}"><i></i>${m.name}</span>`).join('');
+  $('cmp').innerHTML=MEDS.map(m=>{
+    const now7=countIn(m.id,dayStart(-6),dayStart(1)),prev7=countIn(m.id,dayStart(-13),dayStart(-6));
+    const mx=Math.max(1,now7,prev7);
+    const d=now7-prev7,tr=!now7&&!prev7?'–':d===0?'gleich':d<0?'↓ '+(-d)+' weniger':'↑ '+d+' mehr';
+    return `<div class="cmp" style="--c:${m.c}"><div class="h"><b>${m.name}</b><span class="tr">${tr}</span></div>
+     <div class="bar"><span>Diese Woche</span><span class="bg"><div style="width:${(now7/mx*100).toFixed(1)}%"></div></span><em>${now7}× · Ø${(now7/7).toFixed(1)}</em></div>
+     <div class="bar"><span>Letzte Woche</span><span class="bg old"><div style="width:${(prev7/mx*100).toFixed(1)}%"></div></span><em>${prev7}× · Ø${(prev7/7).toFixed(1)}</em></div></div>`}).join('');
+}
+
+function render(){tick();renderDay();renderStats()}
+$('bExp').onclick=async()=>{const t=JSON.stringify(entries);try{await navigator.clipboard.writeText(t);toast('Backup kopiert – in Notizen einfügen',null)}catch(e){$('bTxt').style.display='block';$('bTxt').value=t;$('bTxt').select();toast('Text markiert – jetzt kopieren',null)}};
+$('bImp').onclick=()=>{const ta=$('bTxt');if(ta.style.display!=='block'||!ta.value.trim()){ta.style.display='block';ta.value='';ta.focus();toast('Backup einfügen, dann nochmals tippen',null);return}
+  try{const arr=JSON.parse(ta.value).filter(valid),ids=new Set(entries.map(e=>e.id));let n=0;arr.forEach(e=>{if(!ids.has(e.id)){entries.push({id:e.id,med:e.med,t:e.t});n++}});
+    saveLocal();render();ta.value='';ta.style.display='none';toast(n+' Einträge wiederhergestellt',null)}catch(e){toast('Das ist kein gültiges Backup',null)}};
+function setSync(t){$('sync').textContent=t}
+render();setSync('Auf dem iPhone gespeichert');
+setInterval(tick,1000);setInterval(()=>{renderDay();renderStats()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+</script>
+</body>
+</html>
